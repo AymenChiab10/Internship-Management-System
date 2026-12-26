@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head><title th:text="${internship.title}">Détail du stage</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div>
+            <h3 class="fw-bold mb-1" th:text="${internship.title}"></h3>
+            <div class="text-muted small">
+                <span th:text="${internship.internshipType}"></span> ·
+                <span th:text="${internship.academicYear}"></span> ·
+                <span th:text="${internship.startDate + ' → ' + internship.endDate}"></span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/internships/{id}/edit(id=${internship.id})}" class="btn btn-sm btn-outline-primary">Modifier</a>
+            <a th:href="@{/admin/internships}" class="btn btn-sm btn-outline-secondary">Retour</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="small text-muted fw-semibold mb-2">Étudiant stagiaire</div>
+                <div class="fw-bold" th:text="${internship.studentFullName}"></div>
+                <div class="small text-muted" th:text="${internship.studentCode + ' · ' + internship.studentProgram}"></div>
+                <div class="small" th:text="${internship.studentEmail}"></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="small text-muted fw-semibold mb-2">Entreprise d'accueil</div>
+                <div class="fw-bold" th:text="${internship.companyName}"></div>
+                <div class="small text-muted" th:text="${internship.companySector + ' · ' + internship.companyCity}"></div>
+                <div class="small" th:if="${internship.companySupervisorName != null}"
+                     th:text="'Tuteur : ' + ${internship.companySupervisorName}"></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="small text-muted fw-semibold mb-2">Affectation enseignant</div>
+                <form th:action="@{/admin/internships/{id}/assign-teacher(id=${internship.id})}" method="post" class="d-flex gap-2">
+                    <select name="teacherId" class="form-select form-select-sm" required>
+                        <option value="">— Choisir —</option>
+                        <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.fullName}"
+                                th:selected="${internship.teacherId != null and t.id == internship.teacherId}"></option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary text-nowrap">Affecter</button>
+                </form>
+                <div class="small text-muted mt-2" th:if="${internship.teacherEmail != null}" th:text="${internship.teacherEmail}"></div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${internship.description != null}" class="card p-3 mb-4">
+        <div class="small text-muted fw-semibold mb-1">Description</div>
+        <p class="mb-0" th:text="${internship.description}"></p>
+    </div>
+
+    <div th:replace="~{fragments/tracking :: trackingPanel(${internship}, ${currentRole})}"></div>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/internship-tracking.js}"></script>
+</th:block>
+</body>
+</html>
+

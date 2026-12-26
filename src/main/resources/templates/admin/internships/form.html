@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head><title th:text="${editMode} ? 'Modifier un stage' : 'Nouveau stage'">Stage</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0" th:text="${editMode} ? 'Modifier un stage' : 'Nouveau stage'"></h3>
+        <a th:href="@{/admin/internships}" class="btn btn-outline-secondary">Retour à la liste</a>
+    </div>
+
+    <div class="card p-4" style="max-width: 860px;">
+        <form th:action="${editMode} ? @{/admin/internships/{id}(id=${internshipId})} : @{/admin/internships}"
+              th:object="${internshipForm}" method="post" novalidate>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Titre du stage *</label>
+                    <input th:field="*{title}" class="form-control" th:classappend="${#fields.hasErrors('title')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{title}"></div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Description</label>
+                    <textarea th:field="*{description}" rows="3" class="form-control"></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Année universitaire *</label>
+                    <input th:field="*{academicYear}" placeholder="2026-2027" class="form-control" th:classappend="${#fields.hasErrors('academicYear')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{academicYear}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Type *</label>
+                    <select th:field="*{internshipType}" class="form-select" th:classappend="${#fields.hasErrors('internshipType')} ? 'is-invalid'">
+                        <option th:each="tp : ${types}" th:value="${tp}" th:text="${tp}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{internshipType}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Statut</label>
+                    <select th:field="*{status}" class="form-select">
+                        <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}"></option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Date de début *</label>
+                    <input th:field="*{startDate}" type="date" class="form-control" th:classappend="${#fields.hasErrors('startDate')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{startDate}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Date de fin *</label>
+                    <input th:field="*{endDate}" type="date" class="form-control" th:classappend="${#fields.hasErrors('endDate')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{endDate}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Étudiant *</label>
+                    <select th:field="*{studentId}" class="form-select" th:classappend="${#fields.hasErrors('studentId')} ? 'is-invalid'">
+                        <option value="">— Sélectionner —</option>
+                        <option th:each="s : ${students}" th:value="${s.id}" th:text="${s.fullName + ' (' + s.studentCode + ')'}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{studentId}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Entreprise *</label>
+                    <select th:field="*{companyId}" class="form-select" th:classappend="${#fields.hasErrors('companyId')} ? 'is-invalid'">
+                        <option value="">— Sélectionner —</option>
+                        <option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{companyId}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Enseignant encadrant</label>
+                    <select th:field="*{teacherId}" class="form-select">
+                        <option value="">— Affecter plus tard —</option>
+                        <option th:each="t : ${teachers}" th:value="${t.id}" th:text="${t.fullName + ' (' + t.department + ')'}"></option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Encadrant entreprise (nom)</label>
+                    <input th:field="*{companySupervisorName}" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Encadrant entreprise (email)</label>
+                    <input th:field="*{companySupervisorEmail}" type="email" class="form-control" th:classappend="${#fields.hasErrors('companySupervisorEmail')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{companySupervisorEmail}"></div>
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a th:href="@{/admin/internships}" class="btn btn-light">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>
+

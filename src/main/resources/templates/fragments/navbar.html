@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<header th:fragment="navbar" class="app-topbar d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light btn-sm mobile-nav-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNavigation" aria-controls="mobileNavigation" aria-label="Ouvrir le menu">
+            <i class="bi bi-list fs-5"></i>
+        </button>
+        <span class="fw-semibold text-secondary d-none d-md-inline">Internship Management System</span>
+        <span sec:authorize="hasRole('ADMIN')" class="badge bg-danger-subtle text-danger"><i class="bi bi-shield-check me-1"></i>Administrateur</span>
+        <span sec:authorize="hasRole('TEACHER')" class="badge bg-primary-subtle text-primary"><i class="bi bi-person-workspace me-1"></i>Enseignant encadrant</span>
+        <span sec:authorize="hasRole('STUDENT')" class="badge bg-success-subtle text-success"><i class="bi bi-mortarboard me-1"></i>Étudiant stagiaire</span>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="user-chip">
+            <span class="avatar" sec:authentication="name">U</span>
+            <span class="small" sec:authentication="name">utilisateur@iit.tn</span>
+        </span>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/swagger-ui.html}" target="_blank"
+           class="btn btn-sm btn-outline-secondary" title="Documentation OpenAPI">
+            <i class="bi bi-braces"></i> API
+        </a>
+        <form th:action="@{/logout}" method="post" class="d-inline m-0">
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-box-arrow-right"></i> Déconnexion
+            </button>
+        </form>
+    </div>
+    <div class="offcanvas offcanvas-start mobile-navigation" tabindex="-1" id="mobileNavigation" aria-labelledby="mobileNavigationLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="mobileNavigationLabel"><i class="bi bi-mortarboard-fill me-2"></i>IIT Stages</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        </div>
+    </div>
+</header>
+</body>
+</html>
+

@@ -1,0 +1,160 @@
+﻿<!DOCTYPE html>
+<html lang="fr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Tableau de bord Administrateur</title>
+</head>
+<body>
+<div layout:fragment="content" id="admin-stats-root">
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Tableau de bord pÃ©dagogique</h3>
+            <p class="text-muted small mb-0">Structure SSR + indicateurs actualisÃ©s dynamiquement via l'API REST <code>/api/stats/dashboard</code>.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span id="stats-last-updated" class="small text-muted"></span>
+            <button id="btn-refresh-stats" type="button" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-arrow-clockwise me-1"></i>Actualiser (CSR)
+            </button>
+            <a th:href="@{/admin/internships/new}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Nouveau stage
+            </a>
+        </div>
+    </div>
+
+    <div id="stats-error-alert" class="alert alert-danger d-none py-2 small"></div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="card kpi-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small">Ã‰tudiants</div>
+                        <div class="fs-2 fw-bold" data-stat="totalStudents" th:text="${stats.totalStudents}">0</div>
+                    </div>
+                    <span class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card kpi-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small">Enseignants</div>
+                        <div class="fs-2 fw-bold" data-stat="totalTeachers" th:text="${stats.totalTeachers}">0</div>
+                    </div>
+                    <span class="kpi-icon bg-success-subtle text-success"><i class="bi bi-person-badge"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card kpi-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small">Entreprises</div>
+                        <div class="fs-2 fw-bold" data-stat="totalCompanies" th:text="${stats.totalCompanies}">0</div>
+                    </div>
+                    <span class="kpi-icon bg-info-subtle text-info"><i class="bi bi-building"></i></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="card kpi-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small">Total Stages</div>
+                        <div class="fs-2 fw-bold" data-stat="totalInternships" th:text="${stats.totalInternships}">0</div>
+                    </div>
+                    <span class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-briefcase"></i></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">Stages sans encadrant</div>
+                <div class="fs-3 fw-bold text-danger mt-1" data-stat="internshipsWithoutTeacher" th:text="${stats.internshipsWithoutTeacher}">0</div>
+                <a th:href="@{/admin/internships}" class="small text-decoration-none mt-2">Affecter un enseignant â†’</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">RÃ©unions planifiÃ©es</div>
+                <div class="fs-3 fw-bold text-primary mt-1" data-stat="totalMeetingsScheduled" th:text="${stats.totalMeetingsScheduled}">0</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="d-flex justify-content-between small text-muted">
+                    <span>Validation des Ã©tapes (<span data-stat="validatedSteps" th:text="${stats.validatedSteps + ' / ' + stats.totalSteps}">0/0</span>)</span>
+                    <strong data-stat="stepValidationRate" th:text="${stats.stepValidationRate + '%'}">0%</strong>
+                </div>
+                <div class="progress mt-3" style="height: 12px;">
+                    <div id="step-validation-rate-bar" class="progress-bar bg-success" role="progressbar"
+                         th:style="'width: ' + ${stats.stepValidationRate} + '%'"
+                         th:aria-valuenow="${stats.stepValidationRate}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Repartitions CSR -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h6 class="fw-semibold mb-3">RÃ©partition par statut</h6>
+                <div id="stats-by-status"><p class="text-muted small">Chargementâ€¦</p></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3 h-100">
+                <h6 class="fw-semibold mb-3">RÃ©partition par type de stage</h6>
+                <div id="stats-by-type"><p class="text-muted small">Chargementâ€¦</p></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stages recents (SSR) -->
+    <div class="card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Stages rÃ©cents</span>
+            <a th:href="@{/admin/internships}" class="small text-decoration-none">Voir tout</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Titre</th><th>Ã‰tudiant</th><th>Entreprise</th><th>Encadrant</th><th>Statut</th><th class="text-end">Action</th></tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(recentInternships)}">
+                    <td colspan="6" class="text-center text-muted py-4">Aucun stage enregistrÃ©.</td>
+                </tr>
+                <tr th:each="item : ${recentInternships}">
+                    <td class="fw-semibold" th:text="${item.title}"></td>
+                    <td th:text="${item.studentFullName}"></td>
+                    <td th:text="${item.companyName}"></td>
+                    <td>
+                        <span th:if="${item.teacherFullName != null}" th:text="${item.teacherFullName}"></span>
+                        <span th:if="${item.teacherFullName == null}" class="badge bg-danger-subtle text-danger">Non affectÃ©</span>
+                    </td>
+                    <td><span class="badge bg-primary-subtle text-primary" th:text="${item.status}"></span></td>
+                    <td class="text-end"><a th:href="@{/admin/internships/{id}(id=${item.id})}" class="btn btn-sm btn-outline-primary">DÃ©tails</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/admin-dashboard.js}"></script>
+</th:block>
+</body>
+</html>
+
+

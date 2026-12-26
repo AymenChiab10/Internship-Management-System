@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head><title th:text="${editMode} ? 'Modifier une entreprise' : 'Nouvelle entreprise'">Entreprise</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0" th:text="${editMode} ? 'Modifier une entreprise' : 'Nouvelle entreprise'"></h3>
+        <a th:href="@{/admin/companies}" class="btn btn-outline-secondary">Retour à la liste</a>
+    </div>
+
+    <div class="card p-4" style="max-width: 760px;">
+        <form th:action="${editMode} ? @{/admin/companies/{id}(id=${companyId})} : @{/admin/companies}"
+              th:object="${companyForm}" method="post" novalidate>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Nom de l'entreprise *</label>
+                    <input th:field="*{name}" class="form-control" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{name}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Secteur *</label>
+                    <input th:field="*{sector}" class="form-control" th:classappend="${#fields.hasErrors('sector')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{sector}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Adresse</label>
+                    <input th:field="*{address}" class="form-control">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Ville *</label>
+                    <input th:field="*{city}" class="form-control" th:classappend="${#fields.hasErrors('city')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{city}"></div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Pays</label>
+                    <input th:field="*{country}" class="form-control">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Site web (http:// ou https://)</label>
+                    <input th:field="*{website}" class="form-control" th:classappend="${#fields.hasErrors('website')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{website}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Nom du contact *</label>
+                    <input th:field="*{contactName}" class="form-control" th:classappend="${#fields.hasErrors('contactName')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{contactName}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Email du contact *</label>
+                    <input th:field="*{contactEmail}" type="email" class="form-control" th:classappend="${#fields.hasErrors('contactEmail')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{contactEmail}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Téléphone</label>
+                    <input th:field="*{contactPhone}" class="form-control">
+                </div>
+            </div>
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <a th:href="@{/admin/companies}" class="btn btn-light">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>
+

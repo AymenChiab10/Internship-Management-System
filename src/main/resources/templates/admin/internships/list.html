@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head><title>Stages</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Gestion des stages</h3>
+            <p class="text-muted small mb-0">Création, filtrage, affectation des encadrants et suivi global.</p>
+        </div>
+        <a th:href="@{/admin/internships/new}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nouveau stage</a>
+    </div>
+
+    <div class="card p-3 mb-3">
+        <form th:action="@{/admin/internships}" method="get" class="row g-2">
+            <div class="col-md-4"><input name="keyword" th:value="${keyword}" class="form-control" placeholder="Titre, étudiant ou entreprise…"></div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">Tous statuts</option>
+                    <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}" th:selected="${st == selectedStatus}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="type" class="form-select">
+                    <option value="">Tous types</option>
+                    <option th:each="tp : ${types}" th:value="${tp}" th:text="${tp}" th:selected="${tp == selectedType}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="academicYear" class="form-select">
+                    <option value="">Toutes années</option>
+                    <option th:each="yr : ${academicYears}" th:value="${yr}" th:text="${yr}" th:selected="${yr == selectedYear}"></option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-grow-1">Filtrer</button>
+                <a th:href="@{/admin/internships}" class="btn btn-outline-secondary">↺</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Stage</th><th>Étudiant</th><th>Entreprise</th><th>Encadrant</th><th>Type / Année</th><th>Statut</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                <tr th:if="${internshipsPage.empty}"><td colspan="7" class="text-center text-muted py-4">Aucun stage trouvé.</td></tr>
+                <tr th:each="i : ${internshipsPage.content}">
+                    <td>
+                        <a th:href="@{/admin/internships/{id}(id=${i.id})}" class="fw-semibold text-decoration-none" th:text="${i.title}"></a>
+                        <div class="small text-muted" th:text="${i.startDate + ' → ' + i.endDate}"></div>
+                    </td>
+                    <td><span th:text="${i.studentFullName}"></span><div class="small text-muted" th:text="${i.studentCode}"></div></td>
+                    <td th:text="${i.companyName}"></td>
+                    <td>
+                        <span th:if="${i.teacherFullName != null}" th:text="${i.teacherFullName}"></span>
+                        <span th:if="${i.teacherFullName == null}" class="badge bg-danger-subtle text-danger">Non affecté</span>
+                    </td>
+                    <td><span class="badge text-bg-light border" th:text="${i.internshipType}"></span><div class="small text-muted" th:text="${i.academicYear}"></div></td>
+                    <td><span class="badge bg-primary-subtle text-primary" th:text="${i.status}"></span></td>
+                    <td class="text-end text-nowrap">
+                        <a th:href="@{/admin/internships/{id}(id=${i.id})}" class="btn btn-sm btn-outline-primary">Suivi</a>
+                        <a th:href="@{/admin/internships/{id}/edit(id=${i.id})}" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                        <form th:action="@{/admin/internships/{id}/delete(id=${i.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('Confirmer la suppression de ce stage ?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Suppr.</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:if="${internshipsPage.totalPages > 1}" class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span th:text="'Page ' + (${internshipsPage.number} + 1) + ' sur ' + ${internshipsPage.totalPages}"></span>
+            <div class="btn-group btn-group-sm">
+                <a th:if="${internshipsPage.hasPrevious()}" th:href="@{/admin/internships(page=${internshipsPage.number - 1}, status=${selectedStatus}, type=${selectedType}, academicYear=${selectedYear}, keyword=${keyword})}" class="btn btn-outline-secondary">Précédent</a>
+                <a th:if="${internshipsPage.hasNext()}" th:href="@{/admin/internships(page=${internshipsPage.number + 1}, status=${selectedStatus}, type=${selectedType}, academicYear=${selectedYear}, keyword=${keyword})}" class="btn btn-outline-secondary">Suivant</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
+

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<aside th:fragment="sidebar" class="app-sidebar d-flex flex-column">
+    <div class="brand d-flex align-items-center gap-3">
+        <div class="brand-icon"><i class="bi bi-mortarboard-fill fs-5"></i></div>
+        <div>
+            <div class="fw-bold fs-5 mb-0">IIT Stages</div>
+            <div class="small text-white-50">Suivi &amp; Encadrement</div>
+        </div>
+    </div>
+
+    <nav class="nav flex-column py-3 flex-grow-1">
+        <!-- Menu Admin -->
+        <th:block sec:authorize="hasRole('ADMIN')">
+            <div class="px-3 pb-1 text-uppercase small text-white-50 fw-semibold">Administration</div>
+            <a class="nav-link" th:classappend="${activeMenu == 'dashboard'} ? 'active'" th:href="@{/admin/dashboard}">
+                <i class="bi bi-speedometer2"></i> Tableau de bord
+            </a>
+            <a class="nav-link" th:classappend="${activeMenu == 'internships'} ? 'active'" th:href="@{/admin/internships}">
+                <i class="bi bi-briefcase"></i> Stages
+            </a>
+            <a class="nav-link" th:classappend="${activeMenu == 'students'} ? 'active'" th:href="@{/admin/students}">
+                <i class="bi bi-people"></i> Étudiants
+            </a>
+            <a class="nav-link" th:classappend="${activeMenu == 'teachers'} ? 'active'" th:href="@{/admin/teachers}">
+                <i class="bi bi-person-badge"></i> Enseignants
+            </a>
+            <a class="nav-link" th:classappend="${activeMenu == 'companies'} ? 'active'" th:href="@{/admin/companies}">
+                <i class="bi bi-building"></i> Entreprises
+            </a>
+        </th:block>
+
+        <!-- Menu Enseignant -->
+        <th:block sec:authorize="hasRole('TEACHER')">
+            <div class="px-3 pb-1 text-uppercase small text-white-50 fw-semibold">Encadrement</div>
+            <a class="nav-link" th:classappend="${activeMenu == 'teacher-dashboard'} ? 'active'" th:href="@{/teacher/dashboard}">
+                <i class="bi bi-journal-check"></i> Mes étudiants
+            </a>
+        </th:block>
+
+        <!-- Menu Etudiant -->
+        <th:block sec:authorize="hasRole('STUDENT')">
+            <div class="px-3 pb-1 text-uppercase small text-white-50 fw-semibold">Espace Stagiaire</div>
+            <a class="nav-link" th:classappend="${activeMenu == 'student-dashboard'} ? 'active'" th:href="@{/student/dashboard}">
+                <i class="bi bi-kanban"></i> Mon stage
+            </a>
+        </th:block>
+    </nav>
+
+    <div class="p-3 small text-white-50 border-top border-white border-opacity-10">
+        Spring Boot 3 · Java 21
+    </div>
+</aside>
+</body>
+</html>
+

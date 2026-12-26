@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head><title>Enseignants</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Gestion des enseignants</h3>
+            <p class="text-muted small mb-0">Liste, recherche, ajout et modification des enseignants encadrants.</p>
+        </div>
+        <a th:href="@{/admin/teachers/new}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nouvel enseignant</a>
+    </div>
+
+    <div class="card p-3 mb-3">
+        <form th:action="@{/admin/teachers}" method="get" class="row g-2">
+            <div class="col-md-9"><input name="keyword" th:value="${keyword}" class="form-control" placeholder="Rechercher par nom, prénom, matricule ou département…"></div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary flex-grow-1">Rechercher</button>
+                <a th:href="@{/admin/teachers}" class="btn btn-outline-secondary">Réinit.</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr><th>Matricule</th><th>Nom complet</th><th>Email</th><th>Département / Spécialité</th><th>Statut</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                <tr th:if="${teachersPage.empty}"><td colspan="6" class="text-center text-muted py-4">Aucun enseignant trouvé.</td></tr>
+                <tr th:each="t : ${teachersPage.content}">
+                    <td class="fw-semibold" th:text="${t.teacherCode}"></td>
+                    <td th:text="${t.fullName}"></td>
+                    <td class="small" th:text="${t.email}"></td>
+                    <td><span th:text="${t.department}"></span><div class="small text-muted" th:text="${t.specialty}"></div></td>
+                    <td>
+                        <span th:if="${t.enabled}" class="badge bg-success-subtle text-success">Actif</span>
+                        <span th:unless="${t.enabled}" class="badge bg-secondary-subtle text-secondary">Désactivé</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a th:href="@{/admin/teachers/{id}/edit(id=${t.id})}" class="btn btn-sm btn-outline-primary">Modifier</a>
+                        <form th:action="@{/admin/teachers/{id}/delete(id=${t.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('Confirmer la suppression de cet enseignant ?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Suppr.</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div th:if="${teachersPage.totalPages > 1}" class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span th:text="'Page ' + (${teachersPage.number} + 1) + ' sur ' + ${teachersPage.totalPages}"></span>
+            <div class="btn-group btn-group-sm">
+                <a th:if="${teachersPage.hasPrevious()}" th:href="@{/admin/teachers(page=${teachersPage.number - 1}, keyword=${keyword})}" class="btn btn-outline-secondary">Précédent</a>
+                <a th:if="${teachersPage.hasNext()}" th:href="@{/admin/teachers(page=${teachersPage.number + 1}, keyword=${keyword})}" class="btn btn-outline-secondary">Suivant</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
+
