@@ -6,8 +6,48 @@
     <div class="page-heading">
         <div class="eyebrow mb-2">Espace stagiaire</div>
         <h2 class="fw-bold mb-1">Mes stages</h2>
-        <p class="text-muted small mb-0">Consultez les informations de votre stage, déclarez votre avancement et déposez vos livrables.</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <p class="text-muted small mb-0">Consultez les informations de votre stage, déclarez votre avancement et déposez vos livrables.</p>
+            <a th:href="@{/student/dashboard}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</a>
+        </div>
     </div>
+
+    <section class="card mb-4" aria-labelledby="student-next-steps-title">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h3 id="student-next-steps-title" class="h6 fw-semibold mb-0"><i class="bi bi-list-check me-2 text-primary"></i>Mes prochaines actions</h3>
+            <span class="badge text-bg-primary" th:text="${#lists.size(nextSteps)}">0</span>
+        </div>
+        <div class="list-group list-group-flush">
+            <div th:if="${#lists.isEmpty(nextSteps)}" class="list-group-item small text-muted">Aucune action en attente. Vos prochaines étapes apparaîtront ici.</div>
+            <a th:each="step : ${nextSteps}" th:href="@{/student/internships/{id}(id=${step.internship.id})}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+                <span><strong th:text="${step.title}"></strong><small class="d-block text-muted" th:text="${step.internship.title}"></small></span>
+                <span class="text-end"><span class="badge" th:classappend="${step.status.name() == 'NEEDS_REVISION'} ? ' text-bg-warning' : ' text-bg-light border'" th:text="${step.status}"></span>
+                    <time th:if="${step.dueDate != null}" class="d-block small text-muted mt-1" th:datetime="${step.dueDate}" th:text="${'Échéance ' + step.dueDate}"></time></span>
+            </a>
+        </div>
+    </section>
+
+    <section class="card mb-4" aria-labelledby="student-history-title">
+        <div class="card-header bg-white"><h3 id="student-history-title" class="h6 fw-semibold mb-0">Historique récent de progression</h3></div>
+        <div class="list-group list-group-flush">
+            <div th:if="${#lists.isEmpty(recentProgress)}" class="list-group-item small text-muted">Vos déclarations d’avancement apparaîtront ici.</div>
+            <a th:each="progress : ${recentProgress}" th:href="@{/student/internships/{id}(id=${progress.internship.id})}" class="list-group-item list-group-item-action d-flex justify-content-between gap-3">
+                <span><strong th:text="${progress.title}"></strong><small class="d-block text-muted" th:text="${#temporals.format(progress.declaredAt, 'dd/MM/yyyy HH:mm')}"></small></span>
+                <span class="badge text-bg-primary align-self-center" th:text="${progress.completionPercentage + '%'}"></span>
+            </a>
+        </div>
+    </section>
+
+    <section class="card mb-4" aria-labelledby="student-meetings-title">
+        <div class="card-header bg-white"><h3 id="student-meetings-title" class="h6 fw-semibold mb-0"><i class="bi bi-calendar-event me-2 text-primary"></i>Prochaines réunions</h3></div>
+        <div class="list-group list-group-flush">
+            <div th:if="${#lists.isEmpty(upcomingMeetings)}" class="list-group-item small text-muted">Aucune réunion planifiée dans les 30 prochains jours.</div>
+            <a th:each="meeting : ${upcomingMeetings}" th:href="@{/student/internships/{id}(id=${meeting.internship.id})}" class="list-group-item list-group-item-action d-flex justify-content-between gap-2">
+                <span><strong th:text="${meeting.title}"></strong><small class="d-block text-muted" th:text="${meeting.internship.title}"></small></span>
+                <time class="small text-nowrap" th:datetime="${meeting.scheduledAt}" th:text="${#temporals.format(meeting.scheduledAt, 'dd/MM HH:mm')}"></time>
+            </a>
+        </div>
+    </section>
 
     <div th:if="${#lists.isEmpty(internships)}" class="card empty-state">
         <i class="bi bi-briefcase fs-1 mb-2"></i>

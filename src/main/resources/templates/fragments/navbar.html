@@ -12,10 +12,11 @@
         <span sec:authorize="hasRole('STUDENT')" class="badge bg-success-subtle text-success"><i class="bi bi-mortarboard me-1"></i>Étudiant stagiaire</span>
     </div>
     <div class="d-flex align-items-center gap-3">
-        <span class="user-chip">
+        <a th:href="@{/profile}" class="user-chip text-decoration-none" title="Consulter mon profil" aria-label="Consulter mon profil">
             <span class="avatar" sec:authentication="name">U</span>
             <span class="small" sec:authentication="name">utilisateur@iit.tn</span>
-        </span>
+            <i class="bi bi-chevron-down small text-muted" aria-hidden="true"></i>
+        </a>
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/swagger-ui.html}" target="_blank"
            class="btn btn-sm btn-outline-secondary" title="Documentation OpenAPI">
             <i class="bi bi-braces"></i> API

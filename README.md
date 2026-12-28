@@ -16,6 +16,13 @@ Application universitaire de **gestion des stages et du suivi des étudiants** r
 - **CSR (REST API + JavaScript)** : actualisation des statistiques du tableau de bord admin (`/api/stats/dashboard`) et suivi dynamique des stages sans rechargement complet (étapes, avancements, livrables, réunions, observations).
 - **Sécurité unifiée** : session Spring Security (`JSESSIONID`), hachage `BCrypt`, protection CSRF active (balises `<meta name="_csrf">` consommées par `static/js/api.js`), contrôle d'accès par rôle (`ROLE_ADMIN`, `ROLE_TEACHER`, `ROLE_STUDENT`) et par affectation (`InternshipAccessGuard`).
 
+### Patterns de conception
+- **Factory Method** (`InternshipStepFactory`) : construit les cinq étapes standard et calcule leurs échéances à la création d'un stage.
+- **Specification** (`InternshipSpecifications`) : compose les filtres de recherche des stages (statut, type, année et mot-clé) avec Spring Data JPA.
+- **Strategy** (`InternshipStatusStrategy`) : applique les règles de création, de clôture et de suppression selon le statut du stage.
+- **Observer** (événements Spring) : publie les affectations et réunions après commit ; `InternshipNotificationObserver` les observe. Le listener journalise actuellement les événements, prêt à être relié à un service de notification.
+- **Adapter** (`DeliverableStorageAdapter`) : isole la gestion des ressources livrables. L'adaptateur actuel conserve les URL HTTP/HTTPS ; un stockage disque ou S3 pourra fournir une autre implémentation.
+
 ## 2. Comptes de démonstration
 
 Lors du premier démarrage (profils `dev` ou `docker` avec `APP_SEED_ENABLED=true`), `DataInitializer` crée automatiquement un jeu de données complet :

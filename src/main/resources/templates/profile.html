@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head><title>Mon profil</title></head>
+<body>
+<div layout:fragment="content">
+    <div class="page-heading">
+        <div class="eyebrow mb-2">Espace personnel</div>
+        <h2 class="fw-bold mb-1">Mon profil</h2>
+        <p class="text-muted small mb-0">Consultez les informations associées à votre compte IIT.</p>
+    </div>
+
+    <section class="profile-hero card mb-4" aria-label="Résumé du profil">
+        <div class="profile-avatar" th:text="${initials}">AB</div>
+        <div class="profile-identity">
+            <span class="eyebrow">Compte actif</span>
+            <h3 th:text="${displayName}">Utilisateur IIT</h3>
+            <p th:text="${email}">utilisateur@iit.tn</p>
+        </div>
+        <span class="profile-role"><i class="bi bi-patch-check-fill me-2" aria-hidden="true"></i><span th:text="${roleLabel}">Rôle</span></span>
+    </section>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card profile-card h-100" aria-labelledby="profile-information-title">
+                <div class="card-header profile-card-heading">
+                    <span class="profile-section-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+                    <div><h3 id="profile-information-title">Informations du profil</h3><p>Données enregistrées dans le dossier IIT.</p></div>
+                </div>
+                <div class="card-body">
+                    <dl class="profile-details">
+                        <div><dt>Adresse email</dt><dd th:text="${email}">utilisateur@iit.tn</dd></div>
+                        <div th:if="${studentProfile != null}"><dt>Matricule</dt><dd th:text="${studentProfile.studentCode}">ETU-000</dd></div>
+                        <div th:if="${studentProfile != null}"><dt>Téléphone</dt><dd th:text="${studentProfile.phone != null and !studentProfile.phone.isBlank()} ? ${studentProfile.phone} : 'Non renseigné'">Non renseigné</dd></div>
+                        <div th:if="${studentProfile != null}"><dt>Programme</dt><dd th:text="${studentProfile.program}">Programme</dd></div>
+                        <div th:if="${studentProfile != null}"><dt>Niveau académique</dt><dd th:text="${studentProfile.academicLevel}">Niveau</dd></div>
+                        <div th:if="${teacherProfile != null}"><dt>Matricule enseignant</dt><dd th:text="${teacherProfile.teacherCode}">ENS-000</dd></div>
+                        <div th:if="${teacherProfile != null}"><dt>Téléphone</dt><dd th:text="${teacherProfile.phone != null and !teacherProfile.phone.isBlank()} ? ${teacherProfile.phone} : 'Non renseigné'">Non renseigné</dd></div>
+                        <div th:if="${teacherProfile != null}"><dt>Département</dt><dd th:text="${teacherProfile.department}">Département</dd></div>
+                        <div th:if="${teacherProfile != null}"><dt>Spécialité</dt><dd th:text="${teacherProfile.specialty != null and !teacherProfile.specialty.isBlank()} ? ${teacherProfile.specialty} : 'Non renseignée'">Non renseignée</dd></div>
+                        <div><dt>Rôle</dt><dd><span class="badge profile-role-badge" th:text="${roleLabel}">Rôle</span></dd></div>
+                    </dl>
+                    <div th:if="${studentProfile == null and teacherProfile == null}" class="profile-admin-note">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <span>Votre compte dispose d’un accès administrateur. Les coordonnées personnelles ne sont pas configurées dans ce profil.</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="card profile-card profile-security-card mb-4" aria-labelledby="profile-security-title">
+                <div class="card-header profile-card-heading">
+                    <span class="profile-section-icon profile-section-icon-secure"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                    <div><h3 id="profile-security-title">Sécurité du compte</h3><p>État de votre session</p></div>
+                </div>
+                <div class="card-body">
+                    <div class="profile-account-state">
+                        <span class="profile-status-dot" th:classappend="${profileEnabled} ? 'is-active' : 'is-inactive'"></span>
+                        <div><strong th:text="${profileEnabled} ? 'Compte actif' : 'Compte désactivé'">Compte actif</strong><small>Authentification par session sécurisée</small></div>
+                    </div>
+                    <p class="profile-security-copy">Déconnectez-vous lorsque vous avez terminé, surtout sur un appareil partagé.</p>
+                    <form th:action="@{/logout}" method="post">
+                        <button type="submit" class="btn btn-outline-secondary w-100"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Se déconnecter</button>
+                    </form>
+                </div>
+            </section>
+
+            <aside class="profile-help-card">
+                <span class="profile-help-icon"><i class="bi bi-chat-square-text" aria-hidden="true"></i></span>
+                <h3>Besoin d’une mise à jour ?</h3>
+                <p>Pour corriger vos informations personnelles ou votre affectation, contactez l’administration pédagogique.</p>
+            </aside>
+        </div>
+    </div>
+</div>
+</body>
+</html>

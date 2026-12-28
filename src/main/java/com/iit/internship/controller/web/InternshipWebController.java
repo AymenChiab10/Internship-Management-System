@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 @Controller
 @RequestMapping("/admin/internships")
@@ -61,6 +64,35 @@ public class InternshipWebController {
         model.addAttribute("keyword", keyword);
         model.addAttribute("activeMenu", "internships");
         return "admin/internships/list";
+    }
+
+    @GetMapping(value = "/export", produces = "text/csv;charset=UTF-8")
+    public ResponseEntity<String> export(@RequestParam(required = false) InternshipStatus status,
+                                         @RequestParam(required = false) InternshipType type,
+                                         @RequestParam(required = false) String academicYear,
+                                         @RequestParam(required = false) String keyword) {
+        var rows = internshipService.search(status, type, academicYear, keyword, PageRequest.of(0, 10000)).getContent();
+        StringBuilder csv = new StringBuilder("\uFEFFTitre;Étudiant;Entreprise;Encadrant;Type;Année;Début;Fin;Statut\n");
+        for (var row : rows) {
+            csv.append(csvCell(row.title())).append(';')
+                    .append(csvCell(row.studentFullName())).append(';')
+                    .append(csvCell(row.companyName())).append(';')
+                    .append(csvCell(row.teacherFullName())).append(';')
+                    .append(csvCell(row.internshipType())).append(';')
+                    .append(csvCell(row.academicYear())).append(';')
+                    .append(csvCell(row.startDate())).append(';')
+                    .append(csvCell(row.endDate())).append(';')
+                    .append(csvCell(row.status())).append('\n');
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=stages.csv")
+                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(csv.toString());
+    }
+
+    private String csvCell(Object value) {
+        String text = value == null ? "" : value.toString();
+        return "\"" + text.replace("\"", "\"\"") + "\"";
     }
 
     @GetMapping("/new")

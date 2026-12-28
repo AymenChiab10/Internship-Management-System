@@ -6,6 +6,7 @@ import com.iit.internship.entity.Internship;
 import com.iit.internship.entity.Meeting;
 import com.iit.internship.entity.Teacher;
 import com.iit.internship.entity.enums.MeetingStatus;
+import com.iit.internship.event.MeetingScheduledEvent;
 import com.iit.internship.exception.BusinessRuleException;
 import com.iit.internship.exception.ResourceNotFoundException;
 import com.iit.internship.mapper.TrackingMapper;
@@ -15,6 +16,7 @@ import com.iit.internship.repository.TeacherRepository;
 import com.iit.internship.security.CustomUserDetails;
 import com.iit.internship.security.InternshipAccessGuard;
 import com.iit.internship.service.MeetingService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,17 +32,20 @@ public class MeetingServiceImpl implements MeetingService {
     private final TeacherRepository teacherRepository;
     private final TrackingMapper trackingMapper;
     private final InternshipAccessGuard accessGuard;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MeetingServiceImpl(MeetingRepository meetingRepository,
                               InternshipRepository internshipRepository,
                               TeacherRepository teacherRepository,
                               TrackingMapper trackingMapper,
-                              InternshipAccessGuard accessGuard) {
+                              InternshipAccessGuard accessGuard,
+                              ApplicationEventPublisher eventPublisher) {
         this.meetingRepository = meetingRepository;
         this.internshipRepository = internshipRepository;
         this.teacherRepository = teacherRepository;
         this.trackingMapper = trackingMapper;
         this.accessGuard = accessGuard;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -74,7 +79,16 @@ public class MeetingServiceImpl implements MeetingService {
         meeting.setTeacher(teacher);
         applyFields(meeting, dto, dto.status() != null ? dto.status() : MeetingStatus.SCHEDULED);
 
-        return trackingMapper.toMeetingDto(meetingRepository.save(meeting));
+        meeting = meetingRepository.save(meeting);
+        eventPublisher.publishEvent(new MeetingScheduledEvent(
+                meeting.getId(),
+                internship.getId(),
+                meeting.getTitle(),
+                meeting.getScheduledAt(),
+                internship.getStudent().getUser().getEmail(),
+                teacher.getUser().getEmail()
+        ));
+        return trackingMapper.toMeetingDto(meeting);
     }
 
     @Override

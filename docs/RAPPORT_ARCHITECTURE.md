@@ -11,6 +11,7 @@
 
 1. [Introduction et cahier des charges](#1-introduction-et-cahier-des-charges)
 2. [Architecture logicielle](#2-architecture-logicielle)
+   - [Patterns de conception](#26-patterns-de-conception)
 3. [Conception UML](#3-conception-uml)
 4. [Réalisation technique](#4-réalisation-technique)
 5. [Collaboration et intégration](#5-collaboration-et-intégration)
@@ -67,8 +68,8 @@ Le projet poursuit simultanément cinq objectifs :
 | **RM-05** | Date de fin strictement postérieure à la date de début (`endDate > startDate`). | `InternshipServiceImpl` + SQL `CHECK` |
 | **RM-06** | Au plus un stage actif (`PLANNED` ou `IN_PROGRESS`) par étudiant, année universitaire et type. | `InternshipServiceImpl` |
 | **RM-07** | L'enseignant est nullable à la création et affectable/réaffectable uniquement par `ROLE_ADMIN`. | `InternshipServiceImpl` + `@PreAuthorize` |
-| **RM-08** | Génération automatique de 5 étapes standard à la création d'un stage. | `InternshipServiceImpl.createDefaultSteps` |
-| **RM-09** | Clôture (`COMPLETED`) refusée tant que toutes les étapes ne sont pas `VALIDATED`. | `InternshipServiceImpl.validateCanComplete` |
+| **RM-08** | Génération automatique de 5 étapes standard à la création d'un stage. | `DefaultInternshipStepFactory` + `InternshipServiceImpl` |
+| **RM-09** | Clôture (`COMPLETED`) refusée tant que toutes les étapes ne sont pas `VALIDATED`. | `CompletedInternshipStrategy` |
 | **RM-10** | Suppression physique interdite pour un étudiant, enseignant ou entreprise référencé par un stage (`409`). | Services + SQL `ON DELETE RESTRICT` |
 | **RM-11** | Suppression physique d'un stage autorisée uniquement aux statuts `PLANNED` ou `CANCELLED`. | `InternshipServiceImpl.delete` |
 | **RM-12** | Unicité de `orderIndex` des étapes au sein d'un même stage. | `InternshipStepServiceImpl` + SQL `UNIQUE` |
@@ -162,6 +163,18 @@ Les écrans d'administration et d'authentification bénéficient de la simplicit
 - **Associations JPA unidirectionnelles `@OneToOne` / `@ManyToOne(LAZY)`** : supprime les cycles d'objets, les erreurs `MultipleBagFetchException` et la tentation d'exposer les entités en JSON.
 - **Java 21 `record` pour les DTO + Mappers manuels `@Component`** : immuabilité, lisibilité totale pour le jury et l'équipe sans dépendance de génération de code (Lombok/MapStruct).
 - **`open-in-view: false`** : empêche les requêtes SQL accidentelles dans les templates Thymeleaf et force un chargement explicite (`@EntityGraph`) dans la couche persistance.
+
+### 2.6 Patterns de conception
+
+| Pattern | Emplacement | Rôle dans le projet |
+| :--- | :--- | :--- |
+| **Factory** | `service.factory.InternshipStepFactory` | Centralise la création des cinq étapes standard d'un stage. `InternshipServiceImpl` délègue leur construction à `DefaultInternshipStepFactory`. |
+| **Specification** | `repository.specification.InternshipSpecifications` | Construit des critères JPA composables pour filtrer les stages par statut, type, année et mot-clé, en complément de la pagination existante. |
+| **Strategy** | `service.strategy.InternshipStatusStrategy` et ses implémentations | Encapsule les règles par statut du stage (création, modification, suppression et clôture), sélectionnées par `InternshipStatusStrategyRegistry`. |
+| **Observer** | `event.*` et `InternshipNotificationObserver` | Publie des événements après création/affectation d'un stage ou planification d'une réunion. L'observateur les traite après validation de la transaction. |
+| **Adapter** | `service.storage.DeliverableStorageAdapter` | Isole le service des livrables du mode de stockage des URL externes. L'adaptateur actuel accepte les URL HTTP/HTTPS et ne supprime pas la ressource distante. |
+
+Ces patterns gardent leurs responsabilités dans les couches service et persistance. L'Observer fournit actuellement un point d'extension journalisé après commit ; il ne déclenche pas encore d'envoi de courriel ou de notification utilisateur.
 
 ---
 

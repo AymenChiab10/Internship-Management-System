@@ -197,7 +197,7 @@ class InternshipServiceImplTest {
 
         assertThatThrownBy(() -> internshipService.delete(60L))
                 .isInstanceOf(BusinessRuleException.class);
-        verify(internshipRepository, never()).delete(any());
+        verify(internshipRepository, never()).delete(org.mockito.ArgumentMatchers.<Internship>any());
     }
 }
 

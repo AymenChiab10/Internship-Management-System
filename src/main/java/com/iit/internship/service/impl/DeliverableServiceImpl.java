@@ -13,6 +13,7 @@ import com.iit.internship.repository.InternshipRepository;
 import com.iit.internship.repository.InternshipStepRepository;
 import com.iit.internship.security.InternshipAccessGuard;
 import com.iit.internship.service.DeliverableService;
+import com.iit.internship.service.storage.DeliverableStorageAdapter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,17 +28,20 @@ public class DeliverableServiceImpl implements DeliverableService {
     private final InternshipStepRepository stepRepository;
     private final TrackingMapper trackingMapper;
     private final InternshipAccessGuard accessGuard;
+    private final DeliverableStorageAdapter storageAdapter;
 
     public DeliverableServiceImpl(DeliverableRepository deliverableRepository,
                                   InternshipRepository internshipRepository,
                                   InternshipStepRepository stepRepository,
                                   TrackingMapper trackingMapper,
-                                  InternshipAccessGuard accessGuard) {
+                                  InternshipAccessGuard accessGuard,
+                                  DeliverableStorageAdapter storageAdapter) {
         this.deliverableRepository = deliverableRepository;
         this.internshipRepository = internshipRepository;
         this.stepRepository = stepRepository;
         this.trackingMapper = trackingMapper;
         this.accessGuard = accessGuard;
+        this.storageAdapter = storageAdapter;
     }
 
     @Override
@@ -73,7 +77,7 @@ public class DeliverableServiceImpl implements DeliverableService {
         deliverable.setTitle(dto.title().trim());
         deliverable.setDescription(dto.description() == null || dto.description().isBlank() ? null : dto.description().trim());
         deliverable.setType(dto.type());
-        deliverable.setResourceUrl(dto.resourceUrl().trim());
+        deliverable.setResourceUrl(storageAdapter.store(dto.resourceUrl()));
 
         return trackingMapper.toDeliverableDto(deliverableRepository.save(deliverable));
     }
@@ -86,6 +90,7 @@ public class DeliverableServiceImpl implements DeliverableService {
         Internship internship = internshipRepository.findWithDetailsById(deliverable.getInternship().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Stage", deliverable.getInternship().getId()));
         accessGuard.assertOwnerStudent(internship);
+        storageAdapter.delete(deliverable.getResourceUrl());
         deliverableRepository.delete(deliverable);
     }
 }

@@ -11,6 +11,7 @@ import com.iit.internship.entity.Student;
 import com.iit.internship.entity.Teacher;
 import com.iit.internship.entity.enums.InternshipStatus;
 import com.iit.internship.entity.enums.StepStatus;
+import com.iit.internship.event.InternshipAssignedEvent;
 import com.iit.internship.exception.BusinessRuleException;
 import com.iit.internship.exception.ConflictException;
 import com.iit.internship.exception.ResourceNotFoundException;
@@ -24,14 +25,19 @@ import com.iit.internship.repository.TeacherRepository;
 import com.iit.internship.security.CustomUserDetails;
 import com.iit.internship.security.InternshipAccessGuard;
 import com.iit.internship.service.InternshipService;
+import com.iit.internship.service.factory.DefaultInternshipStepFactory;
+import com.iit.internship.service.factory.InternshipStepFactory;
+import com.iit.internship.service.strategy.InternshipStatusStrategyRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional(readOnly = true)
@@ -39,22 +45,6 @@ public class InternshipServiceImpl implements InternshipService {
 
     private static final List<InternshipStatus> ACTIVE_STATUSES =
             List.of(InternshipStatus.PLANNED, InternshipStatus.IN_PROGRESS);
-
-    private static final List<String> DEFAULT_STEP_TITLES = List.of(
-            "Cahier des charges",
-            "Conception",
-            "Developpement",
-            "Tests et Validation",
-            "Rapport final"
-    );
-
-    private static final List<String> DEFAULT_STEP_DESCRIPTIONS = List.of(
-            "Analyse des besoins fonctionnels et redaction du cahier des charges.",
-            "Modelisation UML, architecture logicielle et conception de la base de donnees.",
-            "Implementation iterative des fonctionnalites demandees.",
-            "Tests unitaires, tests d'integration et validation technique.",
-            "Redaction du rapport final et preparation de la soutenance."
-    );
 
     private final InternshipRepository internshipRepository;
     private final StudentRepository studentRepository;
@@ -64,6 +54,9 @@ public class InternshipServiceImpl implements InternshipService {
     private final ProgressRepository progressRepository;
     private final InternshipMapper internshipMapper;
     private final InternshipAccessGuard accessGuard;
+    private final InternshipStepFactory stepFactory;
+    private final InternshipStatusStrategyRegistry statusStrategies;
+    private final ApplicationEventPublisher eventPublisher;
 
     public InternshipServiceImpl(InternshipRepository internshipRepository,
                                  StudentRepository studentRepository,
@@ -73,6 +66,23 @@ public class InternshipServiceImpl implements InternshipService {
                                  ProgressRepository progressRepository,
                                  InternshipMapper internshipMapper,
                                  InternshipAccessGuard accessGuard) {
+        this(internshipRepository, studentRepository, teacherRepository, companyRepository, stepRepository,
+                progressRepository, internshipMapper, accessGuard, new DefaultInternshipStepFactory(),
+                InternshipStatusStrategyRegistry.defaults(), event -> { });
+    }
+
+    @Autowired
+    public InternshipServiceImpl(InternshipRepository internshipRepository,
+                                 StudentRepository studentRepository,
+                                 TeacherRepository teacherRepository,
+                                 CompanyRepository companyRepository,
+                                 InternshipStepRepository stepRepository,
+                                 ProgressRepository progressRepository,
+                                 InternshipMapper internshipMapper,
+                                 InternshipAccessGuard accessGuard,
+                                 InternshipStepFactory stepFactory,
+                                 InternshipStatusStrategyRegistry statusStrategies,
+                                 ApplicationEventPublisher eventPublisher) {
         this.internshipRepository = internshipRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
@@ -81,6 +91,9 @@ public class InternshipServiceImpl implements InternshipService {
         this.progressRepository = progressRepository;
         this.internshipMapper = internshipMapper;
         this.accessGuard = accessGuard;
+        this.stepFactory = stepFactory;
+        this.statusStrategies = statusStrategies;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -135,7 +148,7 @@ public class InternshipServiceImpl implements InternshipService {
         Teacher teacher = resolveTeacher(dto.teacherId());
 
         InternshipStatus initialStatus = dto.status() != null ? dto.status() : InternshipStatus.PLANNED;
-        if (initialStatus == InternshipStatus.COMPLETED) {
+        if (!statusStrategies.forStatus(initialStatus).canBeCreated()) {
             throw new BusinessRuleException("Un stage ne peut pas etre cree directement avec le statut COMPLETED.");
         }
 
@@ -153,6 +166,7 @@ public class InternshipServiceImpl implements InternshipService {
         internship = internshipRepository.save(internship);
 
         createDefaultSteps(internship);
+        publishAssignmentIfPresent(internship);
         return buildDetailDto(internship);
     }
 
@@ -171,9 +185,7 @@ public class InternshipServiceImpl implements InternshipService {
         Teacher teacher = resolveTeacher(dto.teacherId());
 
         InternshipStatus targetStatus = dto.status() != null ? dto.status() : internship.getStatus();
-        if (targetStatus == InternshipStatus.COMPLETED) {
-            validateCanComplete(internship.getId());
-        }
+        statusStrategies.forStatus(targetStatus).validateUpdate(internship.getId(), stepRepository);
 
         if (ACTIVE_STATUSES.contains(targetStatus)
                 && internshipRepository.existsByStudentIdAndAcademicYearAndInternshipTypeAndStatusInAndIdNot(
@@ -198,8 +210,12 @@ public class InternshipServiceImpl implements InternshipService {
         Teacher teacher = teacherRepository.findWithUserById(teacherId)
                 .orElseThrow(() -> new ResourceNotFoundException("Enseignant", teacherId));
 
+        Long previousTeacherId = internship.getTeacher() == null ? null : internship.getTeacher().getId();
         internship.setTeacher(teacher);
         internship = internshipRepository.save(internship);
+        if (!Objects.equals(previousTeacherId, teacher.getId())) {
+            publishAssignment(internship, teacher);
+        }
         return buildDetailDto(internship);
     }
 
@@ -209,7 +225,7 @@ public class InternshipServiceImpl implements InternshipService {
         accessGuard.assertAdmin();
         Internship internship = internshipRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Stage", id));
-        if (internship.getStatus() != InternshipStatus.PLANNED && internship.getStatus() != InternshipStatus.CANCELLED) {
+        if (!statusStrategies.forStatus(internship.getStatus()).canBeDeleted()) {
             throw new BusinessRuleException(
                     "Seuls les stages au statut PLANNED ou CANCELLED peuvent etre supprimes."
             );
@@ -220,20 +236,6 @@ public class InternshipServiceImpl implements InternshipService {
     private void validateDates(LocalDate startDate, LocalDate endDate) {
         if (startDate == null || endDate == null || !endDate.isAfter(startDate)) {
             throw new BusinessRuleException("La date de fin doit etre strictement posterieure a la date de debut.");
-        }
-    }
-
-    private void validateCanComplete(Long internshipId) {
-        long totalSteps = stepRepository.countByInternshipId(internshipId);
-        if (totalSteps == 0) {
-            throw new BusinessRuleException("Un stage ne peut pas etre cloture sans etape de progression.");
-        }
-        long validatedSteps = stepRepository.countByInternshipIdAndStatus(internshipId, StepStatus.VALIDATED);
-        if (validatedSteps < totalSteps) {
-            throw new BusinessRuleException(
-                    "Impossible de cloturer le stage : toutes les etapes doivent etre validees ("
-                            + validatedSteps + "/" + totalSteps + ")."
-            );
         }
     }
 
@@ -262,22 +264,26 @@ public class InternshipServiceImpl implements InternshipService {
     }
 
     private void createDefaultSteps(Internship internship) {
-        long totalDays = Math.max(5, ChronoUnit.DAYS.between(internship.getStartDate(), internship.getEndDate()));
-        for (int i = 0; i < DEFAULT_STEP_TITLES.size(); i++) {
-            long offsetDays = (totalDays * (i + 1)) / DEFAULT_STEP_TITLES.size();
-            LocalDate dueDate = internship.getStartDate().plusDays(offsetDays);
-            if (dueDate.isAfter(internship.getEndDate())) {
-                dueDate = internship.getEndDate();
-            }
-            InternshipStep step = new InternshipStep(
-                    internship,
-                    DEFAULT_STEP_TITLES.get(i),
-                    DEFAULT_STEP_DESCRIPTIONS.get(i),
-                    i + 1,
-                    dueDate
-            );
+        for (InternshipStep step : stepFactory.createDefaultSteps(internship)) {
             stepRepository.save(step);
         }
+    }
+
+    private void publishAssignmentIfPresent(Internship internship) {
+        if (internship.getTeacher() != null) {
+            publishAssignment(internship, internship.getTeacher());
+        }
+    }
+
+    private void publishAssignment(Internship internship, Teacher teacher) {
+        eventPublisher.publishEvent(new InternshipAssignedEvent(
+                internship.getId(),
+                internship.getTitle(),
+                internship.getStudent().getFullName(),
+                internship.getStudent().getUser().getEmail(),
+                teacher.getFullName(),
+                teacher.getUser().getEmail()
+        ));
     }
 
     private InternshipDetailDto buildDetailDto(Internship internship) {

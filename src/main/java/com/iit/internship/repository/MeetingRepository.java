@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
+import java.util.Collection;
 
 public interface MeetingRepository extends JpaRepository<Meeting, Long> {
 
@@ -19,5 +21,10 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
     long countByStatus(MeetingStatus status);
 
     long countByInternshipId(Long internshipId);
+
+    @EntityGraph(attributePaths = {"internship", "teacher"})
+    List<Meeting> findByInternshipIdInAndScheduledAtBetweenOrderByScheduledAtAsc(Collection<Long> internshipIds,
+                                                                                  LocalDateTime from,
+                                                                                  LocalDateTime to);
 }
 

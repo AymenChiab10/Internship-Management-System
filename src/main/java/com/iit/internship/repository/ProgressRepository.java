@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface ProgressRepository extends JpaRepository<Progress, Long> {
 
@@ -18,5 +19,8 @@ public interface ProgressRepository extends JpaRepository<Progress, Long> {
     Optional<Progress> findFirstByInternshipIdOrderByDeclaredAtDesc(Long internshipId);
 
     long countByInternshipId(Long internshipId);
+
+    @EntityGraph(attributePaths = {"internship"})
+    List<Progress> findByInternshipIdInOrderByDeclaredAtDesc(Collection<Long> internshipIds);
 }
 

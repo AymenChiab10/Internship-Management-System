@@ -46,6 +46,11 @@
                 <i class="bi bi-kanban"></i> Mon stage
             </a>
         </th:block>
+
+        <div class="px-3 pb-1 pt-3 text-uppercase small text-white-50 fw-semibold">Compte</div>
+        <a class="nav-link" th:classappend="${activeMenu == 'profile'} ? 'active'" th:href="@{/profile}">
+            <i class="bi bi-person-circle"></i> Mon profil
+        </a>
     </nav>
 
     <div class="p-3 small text-white-50 border-top border-white border-opacity-10">

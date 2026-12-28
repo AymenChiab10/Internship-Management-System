@@ -3,12 +3,12 @@
 <head><title th:text="${editMode} ? 'Modifier une entreprise' : 'Nouvelle entreprise'">Entreprise</title></head>
 <body>
 <div layout:fragment="content">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="page-heading d-flex justify-content-between align-items-center gap-3">
         <h3 class="fw-bold mb-0" th:text="${editMode} ? 'Modifier une entreprise' : 'Nouvelle entreprise'"></h3>
         <a th:href="@{/admin/companies}" class="btn btn-outline-secondary">Retour à la liste</a>
     </div>
 
-    <div class="card p-4" style="max-width: 760px;">
+    <div class="card form-card p-4" style="max-width: 760px;">
         <form th:action="${editMode} ? @{/admin/companies/{id}(id=${companyId})} : @{/admin/companies}"
               th:object="${companyForm}" method="post" novalidate>
             <div class="row g-3">

@@ -3,12 +3,12 @@
 <head><title th:text="${editMode} ? 'Modifier un stage' : 'Nouveau stage'">Stage</title></head>
 <body>
 <div layout:fragment="content">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="page-heading d-flex justify-content-between align-items-center gap-3">
         <h3 class="fw-bold mb-0" th:text="${editMode} ? 'Modifier un stage' : 'Nouveau stage'"></h3>
         <a th:href="@{/admin/internships}" class="btn btn-outline-secondary">Retour à la liste</a>
     </div>
 
-    <div class="card p-4" style="max-width: 860px;">
+    <div class="card form-card p-4" style="max-width: 860px;">
         <form th:action="${editMode} ? @{/admin/internships/{id}(id=${internshipId})} : @{/admin/internships}"
               th:object="${internshipForm}" method="post" novalidate>
             <div class="row g-3">

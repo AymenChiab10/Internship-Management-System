@@ -6,8 +6,52 @@
     <div class="page-heading">
         <div class="eyebrow mb-2">Espace encadrement</div>
         <h2 class="fw-bold mb-1">Mes étudiants encadrés</h2>
-        <p class="text-muted small mb-0">Consultez les stages qui vous sont affectés et assurez le suivi (réunions, observations, validation des étapes).</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <p class="text-muted small mb-0">Consultez les stages qui vous sont affectés et assurez le suivi (réunions, observations, validation des étapes).</p>
+            <a th:href="@{/teacher/dashboard}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</a>
+        </div>
     </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <section class="card h-100" aria-labelledby="teacher-todo-title">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h3 id="teacher-todo-title" class="h6 fw-semibold mb-0"><i class="bi bi-check2-square me-2 text-primary"></i>À traiter</h3>
+                    <span class="badge text-bg-primary" th:text="${#lists.size(submittedSteps)}">0</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    <div th:if="${#lists.isEmpty(submittedSteps)}" class="list-group-item text-muted small">Aucune étape soumise à valider.</div>
+                    <a th:each="step : ${submittedSteps}" th:href="@{/teacher/internships/{id}(id=${step.internship.id})}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between gap-2"><span class="fw-semibold" th:text="${step.title}"></span><span class="badge text-bg-warning">Soumise</span></div>
+                        <small class="text-muted" th:text="${step.internship.title}"></small>
+                    </a>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-6">
+            <section class="card h-100" aria-labelledby="teacher-meetings-title">
+                <div class="card-header bg-white"><h3 id="teacher-meetings-title" class="h6 fw-semibold mb-0"><i class="bi bi-calendar-event me-2 text-primary"></i>Réunions à venir</h3></div>
+                <div class="list-group list-group-flush">
+                    <div th:if="${#lists.isEmpty(upcomingMeetings)}" class="list-group-item text-muted small">Aucune réunion planifiée sur les 30 prochains jours.</div>
+                    <a th:each="meeting : ${upcomingMeetings}" th:href="@{/teacher/internships/{id}(id=${meeting.internship.id})}" class="list-group-item list-group-item-action d-flex justify-content-between gap-2">
+                        <span><strong th:text="${meeting.title}"></strong><small class="d-block text-muted" th:text="${meeting.internship.title}"></small></span>
+                        <time class="small text-nowrap" th:datetime="${meeting.scheduledAt}" th:text="${#temporals.format(meeting.scheduledAt, 'dd/MM HH:mm')}"></time>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="card mb-4" aria-labelledby="teacher-progress-title">
+        <div class="card-header bg-white"><h3 id="teacher-progress-title" class="h6 fw-semibold mb-0">Dernières mises à jour des étudiants</h3></div>
+        <div class="list-group list-group-flush">
+            <div th:if="${#lists.isEmpty(recentProgress)}" class="list-group-item text-muted small">Aucune mise à jour d’avancement pour le moment.</div>
+            <a th:each="progress : ${recentProgress}" th:href="@{/teacher/internships/{id}(id=${progress.internship.id})}" class="list-group-item list-group-item-action">
+                <div class="d-flex justify-content-between gap-3"><span><strong th:text="${progress.title}"></strong><small class="d-block text-muted" th:text="${progress.internship.title}"></small></span><span class="fw-semibold text-primary" th:text="${progress.completionPercentage + '%'}"></span></div>
+                <div class="progress mt-2" style="height: 6px"><div class="progress-bar" role="progressbar" th:style="'width: ' + ${progress.completionPercentage} + '%'" th:aria-valuenow="${progress.completionPercentage}" aria-valuemin="0" aria-valuemax="100"></div></div>
+            </a>
+        </div>
+    </section>
 
     <div th:if="${#lists.isEmpty(internships)}" class="card empty-state">
         <i class="bi bi-inbox fs-1 mb-2"></i>

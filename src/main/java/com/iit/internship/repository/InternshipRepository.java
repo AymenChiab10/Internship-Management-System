@@ -3,18 +3,23 @@ package com.iit.internship.repository;
 import com.iit.internship.entity.Internship;
 import com.iit.internship.entity.enums.InternshipStatus;
 import com.iit.internship.entity.enums.InternshipType;
+import com.iit.internship.repository.specification.InternshipSpecifications;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDate;
 
-public interface InternshipRepository extends JpaRepository<Internship, Long> {
+public interface InternshipRepository extends JpaRepository<Internship, Long>, JpaSpecificationExecutor<Internship> {
 
     @EntityGraph(attributePaths = {"student", "student.user", "teacher", "teacher.user", "company"})
     Optional<Internship> findWithDetailsById(Long id);
@@ -52,32 +57,31 @@ public interface InternshipRepository extends JpaRepository<Internship, Long> {
             Long id
     );
 
+    @Override
     @EntityGraph(attributePaths = {"student", "teacher", "company"})
-    @Query("""
-            SELECT i FROM Internship i
-            WHERE (:status IS NULL OR i.status = :status)
-              AND (:type IS NULL OR i.internshipType = :type)
-              AND (:academicYear IS NULL OR :academicYear = '' OR i.academicYear = :academicYear)
-              AND (:keyword IS NULL OR :keyword = ''
-                  OR LOWER(i.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                  OR LOWER(i.student.firstName) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                  OR LOWER(i.student.lastName) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                  OR LOWER(i.company.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
-            ORDER BY i.createdAt DESC
-            """)
-    Page<Internship> search(
-            @Param("status") InternshipStatus status,
-            @Param("type") InternshipType type,
-            @Param("academicYear") String academicYear,
-            @Param("keyword") String keyword,
-            Pageable pageable
-    );
+    Page<Internship> findAll(Specification<Internship> specification, Pageable pageable);
+
+    default Page<Internship> search(InternshipStatus status, InternshipType type,
+                                    String academicYear, String keyword, Pageable pageable) {
+        Pageable sortedPageable = pageable.getSort().isSorted()
+                ? pageable
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                        Sort.by(Sort.Direction.DESC, "createdAt"));
+        return findAll(InternshipSpecifications.withFilters(status, type, academicYear, keyword), sortedPageable);
+    }
 
     long countByStatus(InternshipStatus status);
 
     long countByInternshipType(InternshipType type);
 
     long countByTeacherIsNull();
+
+    @EntityGraph(attributePaths = {"student", "student.user", "teacher", "company"})
+    List<Internship> findByEndDateBetweenOrderByEndDateAsc(LocalDate from, LocalDate to);
+
+    @EntityGraph(attributePaths = {"student", "student.user", "teacher", "company"})
+    List<Internship> findByUpdatedAtBeforeAndStatusInOrderByUpdatedAtAsc(java.time.LocalDateTime cutoff,
+                                                                          Collection<InternshipStatus> statuses);
 
     @Query("SELECT i.status, COUNT(i) FROM Internship i GROUP BY i.status")
     List<Object[]> countGroupedByStatus();
